@@ -7,8 +7,9 @@ import { LookViewer } from "@/components/home/LookViewer";
 import { createSupabasePublic } from "@/lib/supabase/server";
 import { LOOK_FIELDS, lookThumbnail, type Look } from "@/lib/shopByLook";
 
-// ISR: looks change rarely; re-generate in the background every 10 minutes.
-export const revalidate = 600;
+// ISR: looks change rarely; re-generate in the background every 1 hour.
+// Admin mutations already call revalidatePath() on edit, so 1-hour fallback is sufficient.
+export const revalidate = 3600;
 
 async function getLooks(): Promise<Look[]> {
     const supabase = createSupabasePublic();

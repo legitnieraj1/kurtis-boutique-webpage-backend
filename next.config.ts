@@ -57,6 +57,17 @@ const nextConfig: NextConfig = {
   // SEO-friendly security headers
   async headers() {
     return [
+      // Cache Next.js static JS/CSS chunks forever — they are content-hashed so
+      // stale content is impossible; immutable prevents any revalidation round-trip.
+      {
+        source: "/_next/static/(.*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
       {
         source: "/(.*)",
         headers: [

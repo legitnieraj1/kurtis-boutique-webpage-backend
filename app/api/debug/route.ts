@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { isAdmin } from '@/lib/supabase/server';
 
+export const dynamic = 'force-dynamic';
+
 // Diagnostics endpoint. Admin-only: it reports which secrets are
 // configured and runs a service-role query, so leaving it open told any
 // visitor how the backend is wired and confirmed the service key works.

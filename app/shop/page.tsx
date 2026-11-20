@@ -5,9 +5,10 @@ import { fetchCategoriesWithProducts } from "@/lib/productCategories";
 import { ShopClient } from "./ShopClient";
 import { Product, Category } from "@/types";
 
-// ISR: statically render shop page, re-generate in background every 5 minutes.
+// ISR: statically render shop page, re-generate in background every 1 hour.
 // Category filtering and sorting happen client-side on the pre-fetched list.
-export const revalidate = 300;
+// Admin mutations already call revalidatePath() on edit, so 1-hour fallback is sufficient.
+export const revalidate = 3600;
 
 async function getShopData() {
     const supabase = createSupabasePublic();
@@ -28,7 +29,8 @@ async function getShopData() {
             `)
             .eq("is_active", true)
             .order("display_order", { ascending: true })
-            .order("created_at", { ascending: false }),
+            .order("created_at", { ascending: false })
+            .limit(100),
         fetchCategoriesWithProducts(supabase),
     ]);
 

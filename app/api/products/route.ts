@@ -43,6 +43,11 @@ export async function GET(request: NextRequest) {
                 limit = parsed;
             }
         }
+        // Safety cap: never return unbounded products to anonymous users
+        if (!admin && limit === null) {
+            limit = 200;
+        }
+
         const offset = parseInt(searchParams.get('offset') || '0');
         const sortBy = searchParams.get('sort') || 'display_order';
         const order = searchParams.get('order') === 'desc' ? false : true;

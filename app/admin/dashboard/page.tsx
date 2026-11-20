@@ -4,46 +4,46 @@ import { formatPrice } from '@/lib/utils';
 import { Package, ShoppingBag, DollarSign, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
-interface Order {
+interface RecentOrder {
     id: string;
-    orderNumber: string;
+    order_number: string;
     status: string;
     total: number;
-    date: string;
-    customer: {
-        name: string;
-        email: string;
-    };
+    created_at: string;
+    user: {
+        full_name: string | null;
+        email: string | null;
+    } | null;
+}
+
+interface DashboardStats {
+    totalOrders: number;
+    totalRevenue: number;
+    pendingOrders: number;
+    todayOrders: number;
+    todayRevenue: number;
+    totalProducts: number;
+    activeProducts: number;
+    lowStockCount: number;
+    pendingQueriesCount: number;
+    unreadNotificationsCount: number;
 }
 
 export default function AdminDashboard() {
-    const [orders, setOrders] = useState<Order[]>([]);
-    const [productsCount, setProductsCount] = useState<number | null>(null);
+    const [stats, setStats] = useState<DashboardStats | null>(null);
+    const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        // Fetch orders
-        fetch('/api/orders')
+        fetch('/api/admin/dashboard')
             .then(res => res.json())
             .then(data => {
-                if (data.orders) setOrders(data.orders);
+                if (data.stats) setStats(data.stats);
+                if (data.recentOrders) setRecentOrders(data.recentOrders);
             })
             .catch(console.error)
             .finally(() => setLoading(false));
-
-        // Fetch products count
-        fetch('/api/products?limit=1')
-            .then(res => res.json())
-            .then(data => {
-                if (data.pagination) setProductsCount(data.pagination.total);
-            })
-            .catch(console.error);
     }, []);
-
-    const totalSales = orders.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
-    const activeOrders = orders.filter(o =>
-        ['pending', 'confirmed', 'processing', 'shipped', 'in_transit'].includes(o.status)
-    ).length;
 
     const statusStyles: Record<string, string> = {
         pending: "bg-yellow-100 text-yellow-800",
@@ -68,7 +68,9 @@ export default function AdminDashboard() {
                         <p className="text-sm text-muted-foreground font-medium uppercase tracking-wide">Total Sales</p>
                     </div>
                     <div className="mt-3">
-                        <span className="text-3xl font-bold">{formatPrice(totalSales)}</span>
+                        <span className="text-3xl font-bold">
+                            {loading ? '...' : formatPrice(stats?.totalRevenue ?? 0)}
+                        </span>
                     </div>
                 </div>
 
@@ -80,7 +82,9 @@ export default function AdminDashboard() {
                         <p className="text-sm text-muted-foreground font-medium uppercase tracking-wide">Active Orders</p>
                     </div>
                     <div className="mt-3">
-                        <span className="text-3xl font-bold">{activeOrders}</span>
+                        <span className="text-3xl font-bold">
+                            {loading ? '...' : (stats?.pendingOrders ?? 0)}
+                        </span>
                     </div>
                 </div>
 
@@ -92,7 +96,9 @@ export default function AdminDashboard() {
                         <p className="text-sm text-muted-foreground font-medium uppercase tracking-wide">Total Products</p>
                     </div>
                     <div className="mt-3">
-                        <span className="text-3xl font-bold">{productsCount ?? '...'}</span>
+                        <span className="text-3xl font-bold">
+                            {loading ? '...' : (stats?.totalProducts ?? '...')}
+                        </span>
                     </div>
                 </div>
             </div>
@@ -109,7 +115,7 @@ export default function AdminDashboard() {
                     <div className="h-64 flex items-center justify-center">
                         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
                     </div>
-                ) : orders.length === 0 ? (
+                ) : recentOrders.length === 0 ? (
                     <div className="h-64 flex items-center justify-center text-muted-foreground">
                         <div className="text-center">
                             <Package className="w-12 h-12 mx-auto mb-4 opacity-30" />
@@ -129,14 +135,16 @@ export default function AdminDashboard() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {orders.slice(0, 10).map((order) => (
+                                {recentOrders.map((order) => (
                                     <tr key={order.id} className="bg-background border-b hover:bg-muted/10">
-                                        <td className="px-6 py-4 font-medium">{order.orderNumber}</td>
+                                        <td className="px-6 py-4 font-medium">{order.order_number}</td>
                                         <td className="px-6 py-4">
-                                            <div>{order.customer?.name || 'Guest'}</div>
-                                            <div className="text-xs text-muted-foreground">{order.customer?.email}</div>
+                                            <div>{order.user?.full_name || 'Guest'}</div>
+                                            <div className="text-xs text-muted-foreground">{order.user?.email}</div>
                                         </td>
-                                        <td className="px-6 py-4">{order.date}</td>
+                                        <td className="px-6 py-4">
+                                            {order.created_at ? new Date(order.created_at).toLocaleDateString('en-IN') : '—'}
+                                        </td>
                                         <td className="px-6 py-4">
                                             <span className={`px-2 py-1 rounded-full text-xs capitalize ${statusStyles[order.status] || 'bg-gray-100 text-gray-800'}`}>
                                                 {order.status?.replace('_', ' ') || 'Unknown'}

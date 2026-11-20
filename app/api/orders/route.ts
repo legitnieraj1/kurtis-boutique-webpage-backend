@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServerClient, requireAuth } from '@/lib/supabase/server';
 import { sortByDisplayOrder } from '@/lib/utils';

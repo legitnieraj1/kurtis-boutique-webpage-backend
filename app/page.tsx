@@ -17,8 +17,9 @@ import { sortByDisplayOrder } from "@/lib/utils";
 import { LOOK_FIELDS, type Look } from "@/lib/shopByLook";
 import { fetchCategoriesWithProducts } from "@/lib/productCategories";
 
-// ISR: statically render homepage, re-generate in background every 5 minutes.
-export const revalidate = 300;
+// ISR: statically render homepage, re-generate in background every 1 hour.
+// Admin mutations already call revalidatePath() on edit, so 1-hour fallback is sufficient.
+export const revalidate = 3600;
 
 async function getHomeData() {
   const supabase = createSupabasePublic();
@@ -60,8 +61,9 @@ async function getHomeData() {
     const admin = createSupabaseAdmin();
     const { data } = await admin
       .from("reviews")
-      .select("*")
-      .order("created_at", { ascending: false });
+      .select("id, rating, comment, user_id, created_at, product_id")
+      .order("created_at", { ascending: false })
+      .limit(20);
     reviews = data || [];
   } catch (error) {
     console.error("Failed to fetch reviews for homepage:", error);

@@ -100,7 +100,7 @@ const loadSessionContext = cache(async () => {
 
     const { data: profile } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, role, full_name, email')
         .eq('id', user.id)
         .single();
 

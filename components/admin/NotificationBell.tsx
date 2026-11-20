@@ -6,35 +6,59 @@ import { useState, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Product } from "@/types";
 
+let cachedLowStock: Product[] | null = null;
+let lastFetchTime = 0;
+let inflightPromise: Promise<Product[]> | null = null;
+const CACHE_TTL_MS = 60_000; // 60 seconds deduplication & memory cache
+
+async function fetchLowStockProducts(signal?: AbortSignal): Promise<Product[]> {
+    if (cachedLowStock && Date.now() - lastFetchTime < CACHE_TTL_MS) {
+        return cachedLowStock;
+    }
+    if (inflightPromise) {
+        return inflightPromise;
+    }
+    inflightPromise = (async () => {
+        try {
+            const res = await fetch('/api/products?view=summary&limit=all', { signal });
+            const data = await res.json();
+            if (data.products) {
+                const low = data.products.filter((p: Product) =>
+                    p.stock_remaining <= 5 && p.is_active
+                );
+                cachedLowStock = low;
+                lastFetchTime = Date.now();
+                return low;
+            }
+            return [];
+        } finally {
+            inflightPromise = null;
+        }
+    })();
+    return inflightPromise;
+}
+
 export function NotificationBell() {
-    const [lowStockItems, setLowStockItems] = useState<Product[]>([]);
+    const [lowStockItems, setLowStockItems] = useState<Product[]>(cachedLowStock || []);
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        // This bell renders in the admin header on every page, so it fired
-        // on every single admin navigation — and it used to request the
-        // full product shape (eight joined tables, every column, 100 rows)
-        // purely to count the ones low on stock. view=summary cuts that to
-        // the handful of columns actually read below, and the request is
-        // abortable so leaving the page does not leave it running.
+        let isMounted = true;
         const controller = new AbortController();
 
-        fetch('/api/products?view=summary&limit=all', { signal: controller.signal })
-            .then(res => res.json())
-            .then(data => {
-                if (data.products) {
-                    const low = data.products.filter((p: Product) =>
-                        p.stock_remaining <= 5 && p.is_active
-                    );
-                    setLowStockItems(low);
-                }
+        fetchLowStockProducts(controller.signal)
+            .then(low => {
+                if (isMounted) setLowStockItems(low);
             })
             .catch(err => {
                 if (err?.name !== 'AbortError') console.error(err);
             });
 
-        return () => controller.abort();
+        return () => {
+            isMounted = false;
+            controller.abort();
+        };
     }, []);
 
     const hasNotifications = lowStockItems.length > 0;

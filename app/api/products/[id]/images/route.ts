@@ -6,12 +6,11 @@ interface RouteParams {
     params: Promise<{ id: string }>;
 }
 
-/** Storefront pages are statically cached (ISR + CDN). Without this an admin
- *  who reorders photos keeps seeing the old cover on the live site until the
- *  cache expires — which is exactly what "the cover I set isn't showing" was. */
-function revalidateStorefront() {
-    revalidatePath('/');
-    revalidatePath('/shop');
+/** For image operations (upload, reorder, delete) only the specific product's
+ *  detail page needs to be invalidated — homepage and shop listing order are
+ *  unaffected by image changes. Revalidating '/' and '/shop' on every image
+ *  upload would trigger a mass-rebuild of all ISR pages unnecessarily. */
+function revalidateProductImages() {
     revalidatePath('/product/[slug]', 'page');
 }
 
@@ -105,7 +104,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
             return NextResponse.json({ error: dbError.message }, { status: 500 });
         }
 
-        revalidateStorefront();
+        revalidateProductImages();
         return NextResponse.json({ image: imageRecord }, { status: 201 });
     } catch (error) {
         if (error instanceof Error && error.message === 'Forbidden: Admin access required') {
@@ -160,7 +159,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
             .order('display_order')
             .order('created_at');
 
-        revalidateStorefront();
+        revalidateProductImages();
         return NextResponse.json({ images: updatedImages });
     } catch (error) {
         if (error instanceof Error && error.message === 'Forbidden: Admin access required') {
@@ -228,7 +227,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
             ));
         }
 
-        revalidateStorefront();
+        revalidateProductImages();
         return NextResponse.json({ success: true });
     } catch (error) {
         if (error instanceof Error && error.message === 'Forbidden: Admin access required') {

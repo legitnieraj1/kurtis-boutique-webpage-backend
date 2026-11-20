@@ -1,20 +1,13 @@
 import { notFound } from "next/navigation";
-import { createClient } from '@supabase/supabase-js';
+import { createSupabasePublic } from "@/lib/supabase/server";
 import { ProductPageClient } from "./ProductPageClient";
 import type { Metadata } from "next";
 import { sortByDisplayOrder } from "@/lib/utils";
 
-// ISR: statically render, re-generate in background every 10 minutes.
-// Stock displayed may lag up to 10 min; checkout APIs validate live stock.
-export const revalidate = 600;
-
-// Helper to create Supabase client
-function getSupabase() {
-    return createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
-}
+// ISR: statically render, re-generate in background every 1 hour.
+// Admin mutations already call revalidatePath() on edit, so 1-hour fallback is sufficient.
+// Stock displayed may lag up to 1 hour; checkout APIs validate live stock.
+export const revalidate = 3600;
 
 // Dynamic SEO metadata for each product page
 export async function generateMetadata({
@@ -23,7 +16,7 @@ export async function generateMetadata({
     params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
     const { slug } = await params;
-    const supabase = getSupabase();
+    const supabase = createSupabasePublic();
 
     const { data: product } = await supabase
         .from("products")
@@ -88,7 +81,7 @@ export async function generateMetadata({
 // Server component - fetches data on server
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
     const { slug } = await params;
-    const supabase = getSupabase();
+    const supabase = createSupabasePublic();
 
     // Fetch product by slug
     const { data: product, error } = await supabase
