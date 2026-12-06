@@ -43,9 +43,10 @@ export async function GET(request: NextRequest) {
                 limit = parsed;
             }
         }
-        // Safety cap: never return unbounded products to anonymous users
+        // Safety cap: prevent unbounded queries from anonymous callers while
+        // still returning the full catalog (up to 1000 active products).
         if (!admin && limit === null) {
-            limit = 200;
+            limit = 1000;
         }
 
         const offset = parseInt(searchParams.get('offset') || '0');
@@ -93,18 +94,24 @@ export async function GET(request: NextRequest) {
             query = query.eq('is_active', true);
         }
 
-        // Filter by category
+        // Filter by category (supports both category UUID and slug)
         if (category) {
-            const { data: cat } = await supabase
-                .from('categories')
-                .select('id')
-                .eq('slug', category)
-                .single();
+            const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(category);
+            let catId: string | null = isUUID ? category : null;
 
-            if (cat) {
+            if (!catId) {
+                const { data: cat } = await supabase
+                    .from('categories')
+                    .select('id')
+                    .eq('slug', category)
+                    .single();
+                catId = cat?.id ?? null;
+            }
+
+            if (catId) {
                 // A product can sit in several categories; category_id is only
                 // its primary one, so match against the whole list as well.
-                query = query.or(`category_id.eq.${cat.id},category_ids.cs.{${cat.id}}`);
+                query = query.or(`category_id.eq.${catId},category_ids.cs.{${catId}}`);
             }
         }
 

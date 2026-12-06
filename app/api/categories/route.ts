@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { createSupabasePublic, createSupabaseAdmin, requireAdmin } from '@/lib/supabase/server';
 import { fetchCategoriesWithProducts } from '@/lib/productCategories';
 
@@ -71,6 +72,8 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: error.message }, { status: 500 });
         }
 
+        revalidatePath('/');
+        revalidatePath('/shop');
         return NextResponse.json({ category }, { status: 201 });
     } catch (error) {
         if (error instanceof Error && error.message === 'Forbidden: Admin access required') {

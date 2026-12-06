@@ -17,20 +17,24 @@ async function getShopData() {
         supabase
             .from("products")
             .select(`
-                *,
+                id,
+                slug,
+                name,
+                price,
+                discount_price,
+                stock_remaining,
+                is_new,
+                is_active,
+                display_order,
+                created_at,
+                category_id,
+                category_ids,
                 category:categories(id, name, slug),
-                images:product_images(id, image_url, display_order, color),
-                sizes:product_sizes(id, size, stock_count),
-                mom_baby_combos(id, mom_price, baby_base_price),
-                family_combos(id, mother_price, father_price, baby_base_price),
-                couple_combos(id, women_price, men_price),
-                addons:product_addons(id, name, price),
-                baby_size_prices(id, size, price)
+                images:product_images(id, image_url, display_order, color)
             `)
             .eq("is_active", true)
             .order("display_order", { ascending: true })
-            .order("created_at", { ascending: false })
-            .limit(100),
+            .order("created_at", { ascending: false }),
         fetchCategoriesWithProducts(supabase),
     ]);
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { createSupabaseAdmin, requireAdmin } from '@/lib/supabase/server';
 
 interface RouteParams {
@@ -34,6 +35,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
             return NextResponse.json({ error: error.message }, { status: 500 });
         }
 
+        revalidatePath('/');
+        revalidatePath('/shop');
         return NextResponse.json({ category });
     } catch (error) {
         if (error instanceof Error && error.message === 'Forbidden: Admin access required') {
@@ -61,6 +64,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
             return NextResponse.json({ error: error.message }, { status: 500 });
         }
 
+        revalidatePath('/');
+        revalidatePath('/shop');
         return NextResponse.json({ success: true });
     } catch (error) {
         if (error instanceof Error && error.message === 'Forbidden: Admin access required') {
